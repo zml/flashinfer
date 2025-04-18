@@ -11,3 +11,4 @@ requests
 tabulate
 torch
 tqdm
+jinja-cli
