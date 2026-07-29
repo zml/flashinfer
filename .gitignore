@@ -202,6 +202,9 @@ cython_debug/
 docs/tutorials/generated/
 docs/sg_execution_times.rst
 
+# Bazel convenience symlinks. Build outputs live in Bazel's output base.
+/bazel-*
+
 # moe_ep build artifacts (default in-tree build of NIXL-EP)
 build_nvep/
 flashinfer/moe_ep/*/_libs/

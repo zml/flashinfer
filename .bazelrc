@@ -1,0 +1,10 @@
+common --enable_workspace=false
+common --lockfile_mode=update
+
+build --enable_runfiles
+build --incompatible_strict_action_env
+build --experimental_cc_shared_library
+build --incompatible_use_cc_configure_from_rules_cc
+build --@rules_cuda//cuda:enable=True
+
+test --test_output=errors

@@ -1,0 +1,6 @@
+FLASHINFER_CUTLASS_MOE_1.0 {
+  global:
+    zml_fi_cutlass_moe_*;
+  local:
+    *;
+};

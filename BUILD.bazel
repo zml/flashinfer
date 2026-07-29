@@ -1,0 +1,49 @@
+load("//bazel:cutlass_moe.bzl", "flashinfer_cutlass_moe_arch")
+
+package(default_visibility = ["//visibility:public"])
+
+flashinfer_cutlass_moe_arch(
+    name = "flashinfer_cutlass_moe_sm90",
+    arch = "sm_90a",
+    architecture_defines = [
+        "COMPILE_HOPPER_TMA_GEMMS",
+        "COMPILE_HOPPER_TMA_GROUPED_GEMMS",
+        "CUTLASS_ENABLE_GDC_FOR_SM90=1",
+        "ENABLE_FP8_BLOCK_SCALE",
+    ],
+    generated = "@cutlass_moe_generated//:sm90",
+    sm = 90,
+)
+
+flashinfer_cutlass_moe_arch(
+    name = "flashinfer_cutlass_moe_sm100",
+    arch = "sm_100a",
+    architecture_defines = [
+        "COMPILE_BLACKWELL_TMA_GEMMS",
+        "COMPILE_BLACKWELL_TMA_GROUPED_GEMMS",
+        "CUTLASS_ENABLE_GDC_FOR_SM100=1",
+    ],
+    generated = "@cutlass_moe_generated//:sm100",
+    sm = 100,
+)
+
+flashinfer_cutlass_moe_arch(
+    name = "flashinfer_cutlass_moe_sm120",
+    arch = "sm_120a",
+    architecture_defines = [
+        "COMPILE_BLACKWELL_SM120_TMA_GROUPED_GEMMS",
+        "COMPILE_BLACKWELL_TMA_GEMMS",
+        "CUTLASS_ENABLE_GDC_FOR_SM100=1",
+    ],
+    generated = "@cutlass_moe_generated//:sm120",
+    sm = 120,
+)
+
+filegroup(
+    name = "flashinfer_cutlass_moe_so",
+    srcs = [
+        ":flashinfer_cutlass_moe_sm100_so",
+        ":flashinfer_cutlass_moe_sm120_so",
+        ":flashinfer_cutlass_moe_sm90_so",
+    ],
+)

@@ -1,0 +1,5 @@
+exports_files([
+    "cutlass_moe.bzl",
+    "cutlass_moe_generated_repository.bzl",
+    "generate_cutlass_moe.py",
+])
