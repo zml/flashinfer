@@ -392,41 +392,41 @@ struct Runner {
   }
 
   kernels::MOEParallelismConfig parallelism(
-      const zml_fi_cutlass_moe_problem& problem) const {
-    return kernels::MOEParallelismConfig(problem.tp_size, problem.tp_rank, problem.ep_size,
-                                         problem.ep_rank);
+      const zml_fi_cutlass_moe_context& context) const {
+    return kernels::MOEParallelismConfig(context.tp_size, context.tp_rank, context.ep_size,
+                                         context.ep_rank);
   }
 
-  void validate_problem(const zml_fi_cutlass_moe_problem& problem) const {
-    check(problem.struct_size >= sizeof(problem), "problem struct is too small");
-    check(problem.num_tokens > 0, "num_tokens must be positive");
-    check(problem.hidden_size > 0, "hidden_size must be positive");
-    check(problem.intermediate_size > 0, "intermediate_size must be positive");
-    check(problem.num_experts > 0, "num_experts must be positive");
-    check(problem.num_experts_on_rank > 0, "num_experts_on_rank must be positive");
-    check(problem.top_k > 0 && problem.top_k <= problem.num_experts,
+  void validate_context(const zml_fi_cutlass_moe_context& context) const {
+    check(context.struct_size >= sizeof(context), "context struct is too small");
+    check(context.num_tokens > 0, "num_tokens must be positive");
+    check(context.hidden_size > 0, "hidden_size must be positive");
+    check(context.intermediate_size > 0, "intermediate_size must be positive");
+    check(context.num_experts > 0, "num_experts must be positive");
+    check(context.num_experts_on_rank > 0, "num_experts_on_rank must be positive");
+    check(context.top_k > 0 && context.top_k <= context.num_experts,
           "top_k is outside the expert range");
-    check(problem.num_experts_on_rank * problem.ep_size == problem.num_experts,
+    check(context.num_experts_on_rank * context.ep_size == context.num_experts,
           "num_experts_on_rank * ep_size must equal num_experts");
-    check(problem.tp_size > 0 && problem.tp_rank >= 0 && problem.tp_rank < problem.tp_size,
+    check(context.tp_size > 0 && context.tp_rank >= 0 && context.tp_rank < context.tp_size,
           "invalid tensor-parallel configuration");
-    check(problem.ep_size > 0 && problem.ep_rank >= 0 && problem.ep_rank < problem.ep_size,
+    check(context.ep_size > 0 && context.ep_rank >= 0 && context.ep_rank < context.ep_size,
           "invalid expert-parallel configuration");
-    (void)activation_type(problem.activation);
+    (void)activation_type(context.activation);
   }
 
   zml_fi_cutlass_moe_workspace_requirements workspace_requirements(
-      const zml_fi_cutlass_moe_problem& problem) {
-    validate_problem(problem);
-    auto activation = activation_type(problem.activation);
-    auto config = parallelism(problem);
+      const zml_fi_cutlass_moe_context& context) {
+    validate_context(context);
+    auto activation = activation_type(context.activation);
+    auto config = parallelism(context);
     size_t moe_bytes = kernel->getWorkspaceSize(
-        problem.num_tokens, problem.hidden_size, problem.intermediate_size,
-        problem.num_experts, problem.top_k, activation, config, false,
+        context.num_tokens, context.hidden_size, context.intermediate_size,
+        context.num_experts, context.top_k, activation, config, false,
         options.use_deepseek_fp8_block_scale, options.use_mxfp8_act_scaling, false,
         options.use_w4_group_scaling);
     size_t source_map_bytes =
-        static_cast<size_t>(problem.num_tokens) * problem.top_k * sizeof(int32_t);
+        static_cast<size_t>(context.num_tokens) * context.top_k * sizeof(int32_t);
     size_t parts[] = {moe_bytes, source_map_bytes};
     return {
         sizeof(zml_fi_cutlass_moe_workspace_requirements),
@@ -566,26 +566,26 @@ zml_fi_cutlass_moe_status zml_fi_cutlass_moe_get_tactic_occupancy(
 }
 
 zml_fi_cutlass_moe_status zml_fi_cutlass_moe_get_workspace_requirements(
-    zml_fi_cutlass_moe_runner* runner, const zml_fi_cutlass_moe_problem* problem,
+    zml_fi_cutlass_moe_runner* runner, const zml_fi_cutlass_moe_context* context,
     zml_fi_cutlass_moe_workspace_requirements* requirements) {
   return translate_errors([&] {
     check(runner != nullptr, "runner is null");
-    check(problem != nullptr, "problem is null");
+    check(context != nullptr, "context is null");
     check(requirements != nullptr, "workspace requirements are null");
     check(requirements->struct_size >= sizeof(*requirements),
           "workspace requirements struct is too small");
     DeviceGuard guard(runner->implementation.options.device);
-    *requirements = runner->implementation.workspace_requirements(*problem);
+    *requirements = runner->implementation.workspace_requirements(*context);
   });
 }
 
 zml_fi_cutlass_moe_status zml_fi_cutlass_moe_run(
-    zml_fi_cutlass_moe_runner* runner, const zml_fi_cutlass_moe_problem* problem,
+    zml_fi_cutlass_moe_runner* runner, const zml_fi_cutlass_moe_context* context,
     const zml_fi_cutlass_moe_io* io, const zml_fi_cutlass_moe_workspace* workspace,
     void* cuda_stream, int32_t gemm1_tactic, int32_t gemm2_tactic) {
   return translate_errors([&] {
     check(runner != nullptr, "runner is null");
-    check(problem != nullptr, "problem is null");
+    check(context != nullptr, "context is null");
     check(io != nullptr, "io is null");
     check(workspace != nullptr, "workspace is null");
     check(io->struct_size >= sizeof(*io), "io struct is too small");
@@ -600,14 +600,14 @@ zml_fi_cutlass_moe_status zml_fi_cutlass_moe_run(
 
     std::lock_guard<std::mutex> lock(runner->implementation.mutex);
     DeviceGuard guard(runner->implementation.options.device);
-    runner->implementation.validate_problem(*problem);
-    auto requirements = runner->implementation.workspace_requirements(*problem);
+    runner->implementation.validate_context(*context);
+    auto requirements = runner->implementation.workspace_requirements(*context);
     check(workspace->data_bytes >= requirements.total_bytes, "workspace is too small");
     check(reinterpret_cast<uintptr_t>(workspace->data) % requirements.alignment == 0,
           "workspace does not meet the required alignment");
 
     runner->implementation.set_tactics(gemm1_tactic, gemm2_tactic);
-    auto activation = activation_type(problem->activation);
+    auto activation = activation_type(context->activation);
     if (activation == ActivationType::Swiglu &&
         (io->swiglu_alpha != nullptr || io->swiglu_beta != nullptr ||
          io->swiglu_limit != nullptr)) {
@@ -616,7 +616,7 @@ zml_fi_cutlass_moe_status zml_fi_cutlass_moe_run(
     ActivationParams activation_params(activation, io->swiglu_alpha, io->swiglu_beta,
                                        io->swiglu_limit);
     auto quant = runner->implementation.quant_params(*io);
-    auto parallelism = runner->implementation.parallelism(*problem);
+    auto parallelism = runner->implementation.parallelism(*context);
     kernels::MoeMinLatencyParams min_latency;
     tensorrt_llm::kernels::LoraParams lora;
 
@@ -624,16 +624,16 @@ zml_fi_cutlass_moe_status zml_fi_cutlass_moe_run(
     auto* source_map = reinterpret_cast<int*>(
         common::nextWorkspacePtr(workspace_base, requirements.moe_bytes));
     runner->implementation.kernel->runMoe(
-        io->input, io->input_sf, problem->swizzled_input_sf != 0,
+        io->input, io->input_sf, context->swizzled_input_sf != 0,
         io->token_selected_experts, io->token_final_scales, io->fc1_expert_weights,
         io->fc1_expert_biases, activation_params, io->fc2_expert_weights,
-        io->fc2_expert_biases, quant, problem->num_tokens, problem->hidden_size,
-        problem->hidden_size, problem->intermediate_size, problem->num_experts,
-        problem->top_k, reinterpret_cast<char*>(workspace_base), io->output, source_map,
-        parallelism, problem->enable_alltoall != 0, false, lora,
+        io->fc2_expert_biases, quant, context->num_tokens, context->hidden_size,
+        context->hidden_size, context->intermediate_size, context->num_experts,
+        context->top_k, reinterpret_cast<char*>(workspace_base), io->output, source_map,
+        parallelism, context->enable_alltoall != 0, false, lora,
         runner->implementation.options.use_deepseek_fp8_block_scale != 0,
         runner->implementation.options.use_mxfp8_act_scaling != 0, false, min_latency,
-        problem->enable_pdl != 0, static_cast<cudaStream_t>(cuda_stream));
+        context->enable_pdl != 0, static_cast<cudaStream_t>(cuda_stream));
   });
 }
 

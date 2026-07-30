@@ -37,10 +37,10 @@ struct Symbols {
       const zml_fi_cutlass_moe_runner_options*, zml_fi_cutlass_moe_runner**);
   void (*runner_destroy)(zml_fi_cutlass_moe_runner*);
   zml_fi_cutlass_moe_status (*workspace_requirements)(
-      zml_fi_cutlass_moe_runner*, const zml_fi_cutlass_moe_problem*,
+      zml_fi_cutlass_moe_runner*, const zml_fi_cutlass_moe_context*,
       zml_fi_cutlass_moe_workspace_requirements*);
   zml_fi_cutlass_moe_status (*run)(
-      zml_fi_cutlass_moe_runner*, const zml_fi_cutlass_moe_problem*,
+      zml_fi_cutlass_moe_runner*, const zml_fi_cutlass_moe_context*,
       const zml_fi_cutlass_moe_io*, const zml_fi_cutlass_moe_workspace*, void*,
       int32_t, int32_t);
   const char* (*last_error)();
@@ -111,7 +111,7 @@ zml_fi_cutlass_moe_runner* create_runner(
   return runner;
 }
 
-void run_zero_problem(const Symbols& symbols, zml_fi_cutlass_moe_runner* runner,
+void run_zero_context(const Symbols& symbols, zml_fi_cutlass_moe_runner* runner,
                       zml_fi_cutlass_moe_io& io, DeviceBuffers& buffers,
                       cudaStream_t stream) {
   constexpr int64_t kTokens = 4;
@@ -119,23 +119,23 @@ void run_zero_problem(const Symbols& symbols, zml_fi_cutlass_moe_runner* runner,
   constexpr int64_t kIntermediate = 128;
   constexpr int32_t kExperts = 2;
 
-  zml_fi_cutlass_moe_problem problem{};
-  problem.struct_size = sizeof(problem);
-  problem.num_tokens = kTokens;
-  problem.hidden_size = kHidden;
-  problem.intermediate_size = kIntermediate;
-  problem.num_experts = kExperts;
-  problem.num_experts_on_rank = kExperts;
-  problem.top_k = 1;
-  problem.tp_size = 1;
-  problem.ep_size = 1;
-  problem.activation = ZML_FI_CUTLASS_MOE_ACTIVATION_SWIGLU;
-  problem.swizzled_input_sf = 1;
+  zml_fi_cutlass_moe_context context{};
+  context.struct_size = sizeof(context);
+  context.num_tokens = kTokens;
+  context.hidden_size = kHidden;
+  context.intermediate_size = kIntermediate;
+  context.num_experts = kExperts;
+  context.num_experts_on_rank = kExperts;
+  context.top_k = 1;
+  context.tp_size = 1;
+  context.ep_size = 1;
+  context.activation = ZML_FI_CUTLASS_MOE_ACTIVATION_SWIGLU;
+  context.swizzled_input_sf = 1;
 
   zml_fi_cutlass_moe_workspace_requirements requirements{};
   requirements.struct_size = sizeof(requirements);
   check_status(symbols,
-               symbols.workspace_requirements(runner, &problem, &requirements),
+               symbols.workspace_requirements(runner, &context, &requirements),
                "get_workspace_requirements");
 
   zml_fi_cutlass_moe_workspace workspace{};
@@ -144,7 +144,7 @@ void run_zero_problem(const Symbols& symbols, zml_fi_cutlass_moe_runner* runner,
   workspace.data_bytes = requirements.total_bytes;
 
   check_status(symbols,
-               symbols.run(runner, &problem, &io, &workspace,
+               symbols.run(runner, &context, &io, &workspace,
                            reinterpret_cast<void*>(stream),
                            ZML_FI_CUTLASS_MOE_AUTO_TACTIC,
                            ZML_FI_CUTLASS_MOE_AUTO_TACTIC),
@@ -183,7 +183,7 @@ void test_bf16(const Symbols& symbols, cudaStream_t stream) {
   io.output = buffers.allocate(kTokens * kHidden * sizeof(uint16_t));
 
   auto* runner = create_runner(symbols, ZML_FI_CUTLASS_MOE_DTYPE_BF16);
-  run_zero_problem(symbols, runner, io, buffers, stream);
+  run_zero_context(symbols, runner, io, buffers, stream);
   symbols.runner_destroy(runner);
 }
 
@@ -220,7 +220,7 @@ void test_nvfp4(const Symbols& symbols, cudaStream_t stream) {
   io.output = buffers.allocate(kTokens * kHidden * sizeof(uint16_t));
 
   auto* runner = create_runner(symbols, ZML_FI_CUTLASS_MOE_DTYPE_PACKED_FP4);
-  run_zero_problem(symbols, runner, io, buffers, stream);
+  run_zero_context(symbols, runner, io, buffers, stream);
   symbols.runner_destroy(runner);
 }
 

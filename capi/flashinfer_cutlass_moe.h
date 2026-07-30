@@ -72,7 +72,7 @@ typedef struct zml_fi_cutlass_moe_runner_options {
   uint8_t reserved[7];
 } zml_fi_cutlass_moe_runner_options;
 
-typedef struct zml_fi_cutlass_moe_problem {
+typedef struct zml_fi_cutlass_moe_context {
   size_t struct_size;
   int64_t num_tokens;
   int64_t hidden_size;
@@ -89,7 +89,7 @@ typedef struct zml_fi_cutlass_moe_problem {
   uint8_t enable_pdl;
   uint8_t swizzled_input_sf;
   uint8_t reserved[5];
-} zml_fi_cutlass_moe_problem;
+} zml_fi_cutlass_moe_context;
 
 /*
  * Device pointers consumed by one after-routing MoE invocation.
@@ -171,11 +171,11 @@ zml_fi_cutlass_moe_get_tactic_occupancy(zml_fi_cutlass_moe_runner* runner,
 
 ZML_FI_CUTLASS_MOE_EXPORT zml_fi_cutlass_moe_status
 zml_fi_cutlass_moe_get_workspace_requirements(
-    zml_fi_cutlass_moe_runner* runner, const zml_fi_cutlass_moe_problem* problem,
+    zml_fi_cutlass_moe_runner* runner, const zml_fi_cutlass_moe_context* context,
     zml_fi_cutlass_moe_workspace_requirements* requirements);
 
 ZML_FI_CUTLASS_MOE_EXPORT zml_fi_cutlass_moe_status zml_fi_cutlass_moe_run(
-    zml_fi_cutlass_moe_runner* runner, const zml_fi_cutlass_moe_problem* problem,
+    zml_fi_cutlass_moe_runner* runner, const zml_fi_cutlass_moe_context* context,
     const zml_fi_cutlass_moe_io* io, const zml_fi_cutlass_moe_workspace* workspace,
     void* cuda_stream, int32_t gemm1_tactic, int32_t gemm2_tactic);
 
