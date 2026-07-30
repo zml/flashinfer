@@ -2099,9 +2099,9 @@ __global__ void doGatedActivationKernel(ActivationOutputType* output,
     fn.limit = gate_limit;
   }
   for (int64_t elem_index = start_offset; elem_index < num_elems_in_col; elem_index += stride) {
-    auto linear_value = arrayConvert<GemmResultElem, ComputeElem>(gemm_result_vec[elem_index]);
+    auto gate_value = arrayConvert<GemmResultElem, ComputeElem>(gemm_result_vec[elem_index]);
     // BF16 isn't supported, use FP32 for activation function
-    auto gate_value =
+    auto linear_value =
         arrayConvert<GemmResultElem, ComputeElem>(gemm_result_vec[elem_index + inter_size_vec]);
     auto gate_act = fn(gate_value, linear_value);
     output_vec[elem_index] = arrayConvert<ComputeElem, OutputElem>(gate_act);
