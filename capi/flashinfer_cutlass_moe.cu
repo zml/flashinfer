@@ -574,6 +574,7 @@ zml_fi_cutlass_moe_status zml_fi_cutlass_moe_get_workspace_requirements(
     check(requirements != nullptr, "workspace requirements are null");
     check(requirements->struct_size >= sizeof(*requirements),
           "workspace requirements struct is too small");
+    std::lock_guard<std::mutex> lock(runner->implementation.mutex);
     DeviceGuard guard(runner->implementation.options.device);
     *requirements = runner->implementation.workspace_requirements(*context);
   });
