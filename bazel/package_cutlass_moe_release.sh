@@ -40,7 +40,8 @@ bazel \
     //:flashinfer_cutlass_moe_so \
     "${platform_flags[@]}"
 
-# These tests inspect the C ABI and compiled-SM value. They do not require GPUs.
+# These tests inspect the C ABI and compiled-SM value. On CPU-only builders,
+# they preload the CUDA toolkit's driver stub and do not require GPUs.
 bazel \
     "--output_user_root=${bazel_output_root}" \
     test \

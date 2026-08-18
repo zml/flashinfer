@@ -2,6 +2,32 @@
 
 load("@rules_cuda//cuda:defs.bzl", "cuda_library")
 
+def _cuda_driver_stub_impl(ctx):
+    stubs = []
+    for linker_input in ctx.attr.cuda[CcInfo].linking_context.linker_inputs.to_list():
+        for library in linker_input.libraries:
+            interface_library = library.interface_library
+            if interface_library != None and interface_library.basename == "libcuda.so":
+                stubs.append(interface_library)
+
+    if len(stubs) != 1:
+        fail("expected exactly one CUDA driver stub, found {}".format(len(stubs)))
+
+    return DefaultInfo(
+        files = depset(stubs),
+        runfiles = ctx.runfiles(files = stubs),
+    )
+
+_cuda_driver_stub = rule(
+    implementation = _cuda_driver_stub_impl,
+    attrs = {
+        "cuda": attr.label(
+            default = "@cuda//:cuda",
+            providers = [CcInfo],
+        ),
+    },
+)
+
 _FIXED_SOURCES = [
     "csrc/fused_moe/cutlass_backend/cutlass_fused_moe_instantiation.cu",
     "csrc/nv_internal/cpp/common/envUtils.cpp",
@@ -103,6 +129,9 @@ def flashinfer_cutlass_moe_arch(
     """Defines one architecture-specific CUTLASS MoE shared library."""
     core = name + "_core"
     capi = name + "_capi"
+    driver_stub = name + "_cuda_driver_stub"
+
+    _cuda_driver_stub(name = driver_stub)
 
     cuda_library(
         name = core,
@@ -155,8 +184,12 @@ def flashinfer_cutlass_moe_arch(
         args = [
             "$(location :{}_so)".format(name),
             str(sm),
+            "$(location :{})".format(driver_stub),
         ],
-        data = [":" + name + "_so"],
+        data = [
+            ":" + name + "_so",
+            ":" + driver_stub,
+        ],
         linkopts = ["-ldl"],
         size = "small",
     )

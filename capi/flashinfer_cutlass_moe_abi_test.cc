@@ -78,10 +78,25 @@ void check_runners_on_matching_device(void* library, int32_t compiled_sm) {
 }
 
 int main(int argc, char** argv) {
-  if (argc != 3) {
-    std::cerr << "usage: abi_test LIBRARY EXPECTED_SM\n";
+  if (argc != 4) {
+    std::cerr << "usage: abi_test LIBRARY EXPECTED_SM CUDA_DRIVER_STUB\n";
     return 1;
   }
+
+  // Prefer a real driver when the test runs on a CUDA host. CPU-only release
+  // builders instead preload the toolkit's link-time driver stub. Its SONAME
+  // is libcuda.so.1, so it satisfies the shared library's driver dependency
+  // without bundling a driver in the release artifact.
+  void* driver = dlopen("libcuda.so.1", RTLD_NOW | RTLD_GLOBAL);
+  if (driver == nullptr) {
+    dlerror();
+    driver = dlopen(argv[3], RTLD_NOW | RTLD_GLOBAL);
+    if (driver == nullptr) {
+      std::cerr << "CUDA driver stub dlopen failed: " << dlerror() << '\n';
+      return 1;
+    }
+  }
+
   void* library = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
   if (library == nullptr) {
     std::cerr << "dlopen failed: " << dlerror() << '\n';
@@ -103,5 +118,6 @@ int main(int argc, char** argv) {
 
   check_runners_on_matching_device(library, compiled_sm());
   dlclose(library);
+  dlclose(driver);
   return 0;
 }
