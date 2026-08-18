@@ -1,0 +1,114 @@
+name: CUTLASS MoE release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "cutlass-moe-v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.build.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        build:
+          - platform: linux-amd64
+            docker_platform: linux/amd64
+            cuda_platform: linux-x86_64
+            jobs: 128
+            runs_on:
+              - runs-on
+              - cpu=192
+              - family=m+c
+              - image=ubuntu22-full-x64
+
+          - platform: linux-arm64
+            docker_platform: linux/arm64
+            cuda_platform: linux-sbsa
+            jobs: 128
+            runs_on:
+              - runs-on
+              - cpu=192
+              - family=m+c
+              - image=ubuntu22-full-arm64
+
+    runs-on: ${{ matrix.build.runs_on }}
+
+    steps:
+      - uses: runs-on/action@v1
+
+      - name: Check out FlashInfer
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Build Ubuntu 22 release image
+        run: |
+          docker build \
+            --platform="${{ matrix.build.docker_platform }}" \
+            --file=docker/Dockerfile.cutlass-moe-release \
+            --tag=flashinfer-cutlass-moe-builder \
+            docker
+
+      - name: Build and package libraries
+        run: |
+          mkdir -p "${RUNNER_TEMP}/bazel-output"
+
+          docker run --rm \
+            --platform="${{ matrix.build.docker_platform }}" \
+            --user="$(id -u):$(id -g)" \
+            --volume="${PWD}:/workspace" \
+            --volume="${RUNNER_TEMP}/bazel-output:/bazel-output" \
+            --workdir=/workspace \
+            --env=BAZELISK_HOME=/bazel-output/bazelisk \
+            --env=BAZEL_OUTPUT_ROOT=/bazel-output/output \
+            flashinfer-cutlass-moe-builder \
+            ./bazel/package_cutlass_moe_release.sh \
+              "${{ matrix.build.platform }}" \
+              "${{ matrix.build.cuda_platform }}" \
+              "${{ matrix.build.jobs }}"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: flashinfer-cutlass-moe-${{ matrix.build.platform }}
+          path: |
+            dist/flashinfer-cutlass-moe_${{ matrix.build.platform }}.tar.gz
+            dist/flashinfer-cutlass-moe_${{ matrix.build.platform }}.tar.gz.sha256
+          compression-level: 0
+          retention-days: 7
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/cutlass-moe-v')
+    needs: build
+    runs-on: ubuntu-22.04
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh dist
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            dist/*.tar.gz \
+            dist/*.tar.gz.sha256 \
+            --repo="${GITHUB_REPOSITORY}" \
+            --verify-tag \
+            --generate-notes \
+            --title="${GITHUB_REF_NAME}"

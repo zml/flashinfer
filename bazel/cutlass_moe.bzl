@@ -116,7 +116,7 @@ def flashinfer_cutlass_moe_arch(
         deps = [
             "@cuda//:cublas_headers",
             "@cuda//:cub",
-            "@cuda//:cudart_headers",
+            "@cuda//:cuda",
             "@cuda//:curand_headers",
             "@cuda//:libcudacxx",
             "@cuda//:nvrtc_headers",

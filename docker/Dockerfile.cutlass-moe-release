@@ -1,0 +1,33 @@
+FROM ubuntu:22.04
+
+ARG TARGETARCH
+ARG BAZELISK_VERSION=v1.26.0
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        binutils \
+        build-essential \
+        ca-certificates \
+        curl \
+        file \
+        git \
+        gzip \
+        patchelf \
+        python3 \
+        tar \
+        unzip \
+        xz-utils \
+        zip \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN case "${TARGETARCH}" in \
+        amd64) bazelisk_arch="amd64" ;; \
+        arm64) bazelisk_arch="arm64" ;; \
+        *) echo "Unsupported architecture: ${TARGETARCH}"; exit 1 ;; \
+    esac \
+    && curl -fsSL \
+        "https://github.com/bazelbuild/bazelisk/releases/download/${BAZELISK_VERSION}/bazelisk-linux-${bazelisk_arch}" \
+        -o /usr/local/bin/bazel \
+    && chmod 0755 /usr/local/bin/bazel
+
+WORKDIR /workspace
