@@ -114,12 +114,12 @@ def flashinfer_cutlass_moe_arch(
         defines = _COMMON_DEFINES + architecture_defines,
         includes = _COMMON_INCLUDES,
         deps = [
-            "@cuda//:cublas",
+            "@cuda//:cublas_headers",
             "@cuda//:cub",
-            "@cuda//:cuda",
-            "@cuda//:curand",
+            "@cuda//:cudart_headers",
+            "@cuda//:curand_headers",
             "@cuda//:libcudacxx",
-            "@cuda//:nvrtc",
+            "@cuda//:nvrtc_headers",
         ],
     )
 
@@ -140,6 +140,7 @@ def flashinfer_cutlass_moe_arch(
         shared_lib_name = "libflashinfer_cutlass_moe_sm{}.so".format(sm),
         deps = [":" + capi],
         user_link_flags = [
+            "-Wl,--as-needed",
             "-Wl,--no-undefined",
             "-Wl,--version-script=$(location capi/flashinfer_cutlass_moe.map)",
         ],
