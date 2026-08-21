@@ -50,6 +50,7 @@ bazel \
     -c opt \
     //:flashinfer_cutlass_moe_sm90_abi_test \
     //:flashinfer_cutlass_moe_sm100_abi_test \
+    //:flashinfer_cutlass_moe_sm103_abi_test \
     //:flashinfer_cutlass_moe_sm120_abi_test \
     "${platform_flags[@]}"
 
@@ -75,7 +76,7 @@ install -m 0644 \
     capi/flashinfer_cutlass_moe.h \
     "${stage_dir}/include/flashinfer_cutlass_moe.h"
 
-for sm in 90 100 120; do
+for sm in 90 100 103 120; do
     install -m 0755 \
         "${bazel_bin}/libflashinfer_cutlass_moe_sm${sm}.so" \
         "${stage_dir}/lib/libflashinfer_cutlass_moe_sm${sm}.so"

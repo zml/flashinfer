@@ -43,6 +43,11 @@ filegroup(
 )
 
 filegroup(
+    name = "sm103",
+    srcs = glob(["103/**/*.generated.cu"]),
+)
+
+filegroup(
     name = "sm120",
     srcs = glob(["120/**/*.generated.cu"]),
 )

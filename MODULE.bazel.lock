@@ -140,7 +140,7 @@
   "moduleExtensions": {
     "//bazel:cutlass_moe_generated_repository.bzl%cutlass_moe_generated": {
       "general": {
-        "bzlTransitiveDigest": "dbrhUZ7G/iqcpkQE+I5zAb8CmzNbO6pnFVEqm6J0MGY=",
+        "bzlTransitiveDigest": "JzUEzwuATHma6LvVuaUzSd3LZG3LOQSNwJgT9UwLkOo=",
         "usagesDigest": "pnsak4ZrWJC0bPsuG7mtH6SxEr9hCrLCTVYqJci6le8=",
         "recordedFileInputs": {},
         "recordedDirentsInputs": {},

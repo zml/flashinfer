@@ -28,6 +28,19 @@ flashinfer_cutlass_moe_arch(
 )
 
 flashinfer_cutlass_moe_arch(
+    name = "flashinfer_cutlass_moe_sm103",
+    arch = "sm_103a",
+    architecture_defines = [
+        "COMPILE_BLACKWELL_SM103_TMA_GROUPED_GEMMS",
+        "COMPILE_BLACKWELL_TMA_GEMMS",
+        "COMPILE_BLACKWELL_TMA_GROUPED_GEMMS",
+        "CUTLASS_ENABLE_GDC_FOR_SM100=1",
+    ],
+    generated = "@cutlass_moe_generated//:sm103",
+    sm = 103,
+)
+
+flashinfer_cutlass_moe_arch(
     name = "flashinfer_cutlass_moe_sm120",
     arch = "sm_120a",
     architecture_defines = [
@@ -43,6 +56,7 @@ filegroup(
     name = "flashinfer_cutlass_moe_so",
     srcs = [
         ":flashinfer_cutlass_moe_sm100_so",
+        ":flashinfer_cutlass_moe_sm103_so",
         ":flashinfer_cutlass_moe_sm120_so",
         ":flashinfer_cutlass_moe_sm90_so",
     ],

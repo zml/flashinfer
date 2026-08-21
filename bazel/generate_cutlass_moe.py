@@ -45,7 +45,7 @@ def main() -> None:
     args = parser.parse_args()
 
     generator = _load_generator(args.source_root.resolve())
-    for arch in ("90", "100", "120"):
+    for arch in ("90", "100", "103", "120"):
         output = args.output.resolve() / arch
         output.mkdir(parents=True, exist_ok=True)
         generator.generate_gemm_operations(output, f"{arch};{arch}-real")

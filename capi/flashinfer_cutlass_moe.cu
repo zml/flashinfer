@@ -84,6 +84,8 @@ bool compiled_arch_supports(int major, int minor) {
   return major == 9 && minor == 0;
 #elif ZML_FI_CUTLASS_MOE_COMPILED_SM == 100
   return major == 10 && minor == 0;
+#elif ZML_FI_CUTLASS_MOE_COMPILED_SM == 103
+  return major == 10 && minor == 3;
 #elif ZML_FI_CUTLASS_MOE_COMPILED_SM == 120
   return major == 12 && minor == 0;
 #else
