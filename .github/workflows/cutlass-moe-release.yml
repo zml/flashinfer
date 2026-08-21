@@ -29,7 +29,7 @@ jobs:
           - platform: linux-arm64
             docker_platform: linux/arm64
             cuda_platform: linux-sbsa
-            jobs: 128
+            jobs: 16
             runs_on:
               - runs-on
               - cpu=192
